@@ -1,7 +1,13 @@
+// SPDX-License-Identifier: UNLICENSED
+pragma solidity ^0.8.26;
+
+
 contract VaultFloatingVulnerable {
     uint256 constant ethPerShare = 0.5 ether; //Esto es lo mismo que hacer 5e17 wei
-    mapping(address => uint256) shares;
+    mapping(address => uint256) public shares;
     uint256 public totalShares;
+
+    receive() external payable {}
 
     function deposit() public payable{
         require(msg.value > 0);
