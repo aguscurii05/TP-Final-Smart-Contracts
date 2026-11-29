@@ -3,7 +3,7 @@ pragma solidity ^0.8.26;
 
 
 contract VaultFloatingVulnerable {
-    uint256 constant ethPerShare = 0.5 ether; //Esto es lo mismo que hacer 5e17 wei
+    uint256 constant ETH_PER_SHARE = 1000; //Esto es lo mismo que hacer 1e3 wei
     mapping(address => uint256) public shares;
     uint256 public totalShares;
 
@@ -15,7 +15,7 @@ contract VaultFloatingVulnerable {
         uint256 newShares;
 
         if (totalShares == 0) {
-            newShares = msg.value / ethPerShare;
+            newShares = msg.value / ETH_PER_SHARE;
         } else {
             newShares = (msg.value * totalShares) / previousBalance;
         }

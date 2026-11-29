@@ -13,7 +13,7 @@ dynamic_test_linking = false
 
 # Fuzzing / invariantes (se usan en las Clases 6 y 7)
 [fuzz]
-runs = 256
+runs = 10000
 
 [invariant]
 runs = 256
