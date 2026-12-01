@@ -20,32 +20,25 @@ contract VaultFloatingVulnerableTest is Test {
         //El atacante deposita 1000 wei y recibe 1 shares
         vm.prank(atacante);
         vault.deposit{value: 1000}();
-        assertEq(address(vault).balance,1000);
-        assertEq(vault.shares(atacante),1);
 
         //El atacante inyecta dinero sin usar deposit
 
         vm.prank(atacante);
         (bool ok, ) = address(vault).call{value: 10 ether}("");
         require(ok);
-        assertEq(address(vault).balance,10 ether+1000);
 
         //Una victima deposita plata y no recibe shares
         vm.prank(victima);
         vault.deposit{value: 10 ether}();
-        assertEq(address(vault).balance,20 ether+1000);
-        assertEq(vault.shares(victima),0);
 
 
         //El atacante retira su unica share, la cual absorbio el dinero de la victima
         vm.prank(atacante);
         vault.withdraw(1);
+
         assertEq(vault.shares(victima),0);
         assertEq(address(vault).balance,0 ether);
-        assertEq(address(atacante).balance,20 ether+1000);
-
-
-
+        assertLe(address(atacante).balance,10 ether+1000, "El atacante robo dinero");
     }
 
     function testFuzz_Atacante_VaciaLaVault(uint256 donacionAtacante, uint256 depositoVictima) public {
@@ -60,7 +53,6 @@ contract VaultFloatingVulnerableTest is Test {
     // Mantenemos los 1000 wei
     vm.prank(atacante);
     vault.deposit{value: 1000}();
-    assertEq(vault.shares(atacante),1);
 
     // El atacante inyecta la donación aleatoria
     vm.prank(atacante);

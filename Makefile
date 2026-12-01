@@ -11,7 +11,7 @@ test_EC5_slither_vulnerable:
 	cd ethereum;slither src/VaultFloatingVulnerable.sol
 
 test_EC5_fixed:
-	cd ethereum;forge test --match-path test/VaultFloatingVulnerableFixed.t.sol -vvvv 
+	cd ethereum;forge test --match-test test_Atacante_FallaRobo -vvvv 
 
 test_EC5_fuzz_fixed:
 	cd ethereum;forge test --match-test testFuzz_Atacante_VaciaLaVault -vvvv

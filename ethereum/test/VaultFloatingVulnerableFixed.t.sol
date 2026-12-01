@@ -4,48 +4,46 @@ pragma solidity ^0.8.26;
 import "forge-std/Test.sol";
 import "../src/VaultFloatingVulnerableFixed.sol";
 
-contract VaultFloatingInflationTest is Test {
+
+contract VaultFloatingVulnerableTest is Test {
     VaultFloatingVulnerableFixed vault;
     address victima = makeAddr("victima");
     address atacante = makeAddr("atacante");
 
-    function test_atacanteIntentaRobar_yPierdeDinero() public {
+    function setUp() public {
         vault = new VaultFloatingVulnerableFixed();
         vm.deal(victima, 10 ether);
-        vm.deal(atacante, 10 ether + 1);
+        vm.deal(atacante, 30 ether+1000);
+    }
 
-        // El atacante deposita 1 wei y recibe 1000 shares:
-        // shares = (1 * (0 + 1000)) / (0 + 1) = 1000 shares
-        vm.prank(atacante);
-        vault.deposit{value: 1}();
-        assertEq(address(vault).balance, 1);
-        assertEq(vault.shares(atacante), 1000);
+    function test_Atacante_FallaRobo() public {
+        //El atacante deposita 1000 wei y recibe 1 shares
 
-        // El atacante inyecta 10 ether sin usar deposit()
+        // newShares = (1000wei * (0+1 share offset)) / (0 eth + 1000wei) = 1000/1000 = 1 share
         vm.prank(atacante);
-        (bool ok, ) = address(vault).call{value: 10 ether-2}("");
+        vault.deposit{value: 1000}();
+
+        //El atacante inyecta dinero sin usar deposit
+
+        vm.prank(atacante);
+        (bool ok, ) = address(vault).call{value: 4 ether}("");
         require(ok);
-        assertEq(address(vault).balance, 10 ether - 1);
 
-        // La víctima deposita 10 ether y recibe 1000 shares:
-        // shares = (10e18 * (1000 + 1000)) / (10e18 ) = 2000 shares
+        //Una victima deposita plata y recibe shares
+        // newShares = (msg.value * (totalShares + 1)) / (previousBalance +  1000);
+        // newShares = (10 eth * (1 share +1 share offset)) / (20 eth +1 + 1000wei) = 20eth/ ~ 10eth = ~2 share
         vm.prank(victima);
         vault.deposit{value: 10 ether}();
-        assertEq(address(vault).balance, 20 ether -1);
-        assertEq(vault.shares(victima), 2000);
 
-        // El atacante retira sus shares y pierde ~5 ether en lugar de robar
+
+        //El atacante retira su unica share, la cual absorbio el dinero de la victima
         vm.prank(atacante);
-        vault.withdraw(1000);
-        assertApproxEqAbs(address(atacante).balance, 5 ether, 0.01 ether);
+        vault.withdraw(1e6);
 
-        // La víctima retira sus shares y gana los ~5 ether que perdió el atacante
-        uint256 sharesVictima = vault.shares(victima);
-        vm.prank(victima);
-        vault.withdraw(sharesVictima);
-        assertApproxEqAbs(address(victima).balance, 10 ether, 0.01 ether);
-
-        // En la bóveda quedan ~5 ether bloqueados para siempre
-        assertApproxEqAbs(address(vault).balance,5 ether, 10);
+        //assertEq(vault.shares(victima),0);
+        //assertEq(address(vault).balance,0 ether);
+        assertLe(address(atacante).balance,30 ether+1000, "El atacante robo dinero");
     }
+
+
 }

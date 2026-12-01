@@ -5,7 +5,7 @@ pragma solidity ^0.8.26;
 contract VaultFloatingVulnerable {
     uint256 constant ETH_PER_SHARE = 1000; //Esto es lo mismo que hacer 1e3 wei
     mapping(address => uint256) public shares;
-    uint256 public totalShares;
+    uint256 public totalShares = 0;
 
     receive() external payable {}
 

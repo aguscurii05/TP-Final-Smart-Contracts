@@ -1,29 +1,27 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.26;
 
-
 contract VaultFloatingVulnerableFixed {
-    //uint256 constant ethPerShare = 0.5 ether; //Esto es lo mismo que hacer 5e17 wei
+    uint256 constant VIRTUAL_SHARES = 1000;
+    uint256 constant VIRTUAL_ASSETS = 1;
     mapping(address => uint256) public shares;
-    uint256 public totalShares;
-
+    uint256 public totalShares = 0;
+    
     receive() external payable {}
 
-    function deposit() public payable{
-        require(msg.value > 0);
+    function deposit() public payable {
         uint256 previousBalance = address(this).balance - msg.value;
-        uint256 newShares;
 
-        newShares = (msg.value * (totalShares + 1000)) / (previousBalance +  1);
+        // 1 wei equivale inicialmente a 1000 shares (mayor granularidad)
+        uint256 newShares = (msg.value * (totalShares + VIRTUAL_SHARES)) / (previousBalance + VIRTUAL_ASSETS);
 
         shares[msg.sender] += newShares;
         totalShares += newShares;
     }
 
     function withdraw(uint256 sharesToBurn) public {
-        require(sharesToBurn <= shares[msg.sender]);
 
-        uint256 toWithdraw = (sharesToBurn * (address(this).balance +1)) / (totalShares+1000);
+        uint256 toWithdraw = (sharesToBurn * (address(this).balance + VIRTUAL_ASSETS)) / (totalShares + VIRTUAL_SHARES);
 
         shares[msg.sender] -= sharesToBurn;
         totalShares -= sharesToBurn;
@@ -31,6 +29,4 @@ contract VaultFloatingVulnerableFixed {
         (bool ok, ) = payable(msg.sender).call{value: toWithdraw}("");
         require(ok);
     }
-
-
 }
