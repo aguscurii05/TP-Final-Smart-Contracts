@@ -2,12 +2,11 @@ use aiken/collection/list
 use cardano/address.{Address, Script, VerificationKey}
 use cardano/assets.{lovelace_of}
 use cardano/transaction.{InlineDatum, Output, OutputReference, Transaction}
+use nft_seller.{check_payment}
 use test_helpers.{
   ReceiverDatum, Redeemer, loan_script_hash, nft_script_hash, setup_single_input,
   setup_two_inputs,
 }
-
-use nft_seller.{check_payment}
 
 // Chequeos del validador de prestamos y nft
 //---------------------------------------------------------------------
@@ -37,22 +36,11 @@ fn check_receiver_and_amount(
 }
 
 fn only_own_script_input(utxo: OutputReference, tx: Transaction) -> Bool {
-  // 1. Buscamos en tx.inputs el UTxO exacto que disparó esta ejecución
-  expect Some(own_input) = list.find(
-    tx.inputs,
-    fn(input) { input.output_reference == utxo },
-  )
-
-  // 2. Extraemos el hash de nuestro propio SC desde su credencial de pago
-  expect Script(own_script_hash) = own_input.output.address.payment_credential
-
-  // 3. Ningún otro input puede ser un Script (ni externo ni otro préstamo)
   list.all(
     tx.inputs,
     fn(input) {
       when input.output.address.payment_credential is {
-        Script(hash) ->
-          hash == own_script_hash && input.output_reference == utxo
+        Script(_) -> input.output_reference == utxo
         VerificationKey(_) -> True
       }
     },
@@ -81,7 +69,6 @@ validator request_loan {
   }
 }
 
-
 // Tests
 //---------------------------------------------------------------------
 
@@ -91,10 +78,14 @@ test loan_with_only_one_input() {
     loan_script_hash,
   )
 
-  check_receiver_and_amount(datum_loan, redeemer, output_reference, tx)
+  //Acepta la tx
+  check_receiver_and_amount(datum_loan, redeemer, output_reference, tx) && only_own_script_input(
+    output_reference,
+    tx,
+  )
 }
 
-test double_satisfaction_fails_with_two_loans() {
+test double_satisfaction_fails_with_two_loans() fail{
   let  
       (
         datum_loan1,
@@ -104,18 +95,16 @@ test double_satisfaction_fails_with_two_loans() {
         tx,
         redeemer,
       )
-    = setup_two_inputs(True, loan_script_hash, nft_script_hash)
+    = setup_two_inputs(True, loan_script_hash, loan_script_hash)
 
-  //Acepta la tx para uno de los prestamos, soluciona parcialmente Double Satisfaction
-  check_receiver_and_amount(datum_loan1, redeemer, output_reference1, tx) && !check_receiver_and_amount(
-    datum_loan2,
-    redeemer,
-    output_reference2,
-    tx,
-  )
+  //Falla por que el segundo prestamo no esta atado al input
+  check_receiver_and_amount(datum_loan1, redeemer, output_reference1, tx) && 
+  only_own_script_input(output_reference1,tx) && 
+  check_receiver_and_amount(datum_loan2, redeemer, output_reference2, tx) && 
+  only_own_script_input(output_reference2,tx)
 }
 
-test double_satisfaction_fails_with_loan_and_nft_vulnerable() {
+test double_satisfaction_fails_with_loan_and_nft_vulnerable() fail {
   let  
       (
         datum_loan,
@@ -128,7 +117,7 @@ test double_satisfaction_fails_with_loan_and_nft_vulnerable() {
     = setup_two_inputs(True, loan_script_hash, nft_script_hash)
 
   //Falla el prestamo y la tx no se acepta
-  check_receiver_and_amount(datum_loan, redeemer, output_reference_loan, tx) && !only_own_script_input(
+  check_receiver_and_amount(datum_loan, redeemer, output_reference_loan, tx) && only_own_script_input(
     output_reference_loan,
     tx,
   ) && check_payment(datum_nft, redeemer, tx)

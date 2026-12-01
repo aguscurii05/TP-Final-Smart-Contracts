@@ -23,11 +23,11 @@ pub const loan_script_hash: ByteArray = #"aaaa"
 
 pub const nft_script_hash: ByteArray = #"bbbb"
 
-pub const acreedor_hash: ByteArray = #"aabbcc"
+pub const deudor_hash: ByteArray = #"aabbcc"
 
 
 pub fn make_datum(amount: Int) -> ReceiverDatum {
-  ReceiverDatum { receiver: acreedor_hash, amount }
+  ReceiverDatum { receiver: deudor_hash, amount }
 }
 
 //Crea el output de una tx con un destinatario
@@ -99,7 +99,7 @@ pub fn setup_single_input(
     NoDatum
   }
 
-  let out = make_output_for_tx(acreedor_hash, 150, datum)
+  let out = make_output_for_tx(deudor_hash, 150, datum)
 
   (
     datum_loan,
@@ -134,7 +134,7 @@ pub fn setup_two_inputs(
     NoDatum
   }
 
-  let out_unico = make_output_for_tx(acreedor_hash, 150, datum)
+  let out_unico = make_output_for_tx(deudor_hash, 150, datum)
 
   let tx = make_tx([input_1, input_2], [out_unico])
   let redeemer = Redeemer { output_index: 0 }

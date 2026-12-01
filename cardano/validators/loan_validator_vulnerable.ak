@@ -72,11 +72,8 @@ test double_satisfaction_with_two_loans() {
     = setup_two_inputs(False, loan_script_hash, loan_script_hash)
 
   //Acepta la tx para dos prestamos con un solo output (!)
-  check_receiver_and_amount(datum_loan1, redeemer, tx) && check_receiver_and_amount(
-    datum_loan2,
-    redeemer,
-    tx,
-  )
+  check_receiver_and_amount(datum_loan1, redeemer, tx) && 
+  check_receiver_and_amount(datum_loan2,redeemer,tx)
 }
 
 test double_satisfaction_with_loan_and_nft_vulnerable() {
@@ -92,9 +89,6 @@ test double_satisfaction_with_loan_and_nft_vulnerable() {
     = setup_two_inputs(False, loan_script_hash, nft_script_hash)
 
   //Acepta la tx para un prestamo y una venta de nft con un solo output (!)
-  check_receiver_and_amount(datum_loan, redeemer, tx) && check_payment(
-    datum_nft,
-    redeemer,
-    tx,
-  )
+  check_receiver_and_amount(datum_loan, redeemer, tx) && 
+  check_payment(datum_nft,redeemer,tx)
 }

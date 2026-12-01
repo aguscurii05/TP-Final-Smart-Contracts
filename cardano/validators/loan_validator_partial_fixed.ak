@@ -66,7 +66,7 @@ test loan_with_only_one_input() {
   check_receiver_and_amount(datum_loan, redeemer, output_reference, tx)
 }
 
-test double_satisfaction_fails_with_two_loans() {
+test double_satisfaction_fails_with_two_loans() fail {
   let  
       (
         datum_loan1,
@@ -78,13 +78,8 @@ test double_satisfaction_fails_with_two_loans() {
       )
     = setup_two_inputs(True, loan_script_hash, loan_script_hash)
 
-  //Acepta la tx para uno de los prestamos, soluciona parcialmente Double Satisfaction
-  check_receiver_and_amount(datum_loan1, redeemer, output_reference1, tx) && !check_receiver_and_amount(
-    datum_loan2,
-    redeemer,
-    output_reference2,
-    tx,
-  )
+  //No acepta la tx, soluciona parcialmente el double satisfaction
+  check_receiver_and_amount(datum_loan1, redeemer, output_reference1, tx) && check_receiver_and_amount(datum_loan2,redeemer,output_reference2,tx)
 }
 
 test double_satisfaction_with_loan_and_nft_vulnerable() {
