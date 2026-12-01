@@ -23,7 +23,8 @@ pub const loan_script_hash: ByteArray = #"aaaa"
 
 pub const nft_script_hash: ByteArray = #"bbbb"
 
-pub const deudor_hash: ByteArray = #"aabbcc"
+pub const deudor_hash: ByteArray = #"ddee"
+pub const acreedor_hash: ByteArray = #"aacc"
 
 
 pub fn make_datum(amount: Int) -> ReceiverDatum {
@@ -76,6 +77,22 @@ pub fn make_input(
   }
 }
 
+pub fn make_input_for_borrower(
+  tx_hash: ByteArray,
+  idx: Int,
+  receiver_pkh: ByteArray,
+  lovelaces: Int,
+) -> Input {
+  Input {
+    output_reference: OutputReference {
+      transaction_id: tx_hash,
+      output_index: idx,
+    },
+    output: make_output_for_tx(receiver_pkh, lovelaces,NoDatum),
+  }
+}
+
+
 pub fn make_tx(inputs: List<Input>, outputs: List<Output>) -> Transaction {
   Transaction { ..placeholder, inputs, outputs }
 }
@@ -91,20 +108,22 @@ pub fn setup_single_input(
   hash: ByteArray,
 ) -> (ReceiverDatum, OutputReference, Transaction, Redeemer) {
   let datum_loan = make_datum(100)
-  let input = make_input(#"11", 0, hash, 100)
+  let input_deudor = make_input(#"11", 0, hash, 0)
+
+  let input_acreedor = make_input_for_borrower(#"22",0,acreedor_hash,100)
 
   let datum = if output_attached {
-    InlineDatum(input.output_reference)
+    InlineDatum(input_deudor.output_reference)
   } else {
     NoDatum
   }
 
-  let out = make_output_for_tx(deudor_hash, 150, datum)
+  let out = make_output_for_tx(deudor_hash, 100, datum)
 
   (
     datum_loan,
-    input.output_reference,
-    make_tx([input], [out]),
+    input_deudor.output_reference,
+    make_tx([input_deudor,input_acreedor], [out]),
     Redeemer { output_index: 0 },
   )
 }
@@ -126,24 +145,27 @@ pub fn setup_two_inputs(
   let datum_1 = make_datum(100)
   let datum_2 = make_datum(150)
 
-  let input_1 = make_input(#"11", 0, hash1, 100)
-  let input_2 = make_input(#"22", 1, hash2, 150)
+  let input_deudor1 = make_input(#"11", 0, hash1, 0)
+  let input_deudor2 = make_input(#"22", 1, hash2, 0)
+
+  let input_acreedor = make_input_for_borrower(#"33",0,acreedor_hash,250)
+
   let datum = if output_attached {
-    InlineDatum(input_1.output_reference)
+    InlineDatum(input_deudor1.output_reference)
   } else {
     NoDatum
   }
 
   let out_unico = make_output_for_tx(deudor_hash, 150, datum)
 
-  let tx = make_tx([input_1, input_2], [out_unico])
+  let tx = make_tx([input_deudor1, input_deudor2,input_acreedor], [out_unico])
   let redeemer = Redeemer { output_index: 0 }
 
   (
     datum_1,
     datum_2,
-    input_1.output_reference,
-    input_2.output_reference,
+    input_deudor1.output_reference,
+    input_deudor2.output_reference,
     tx,
     redeemer,
   )
