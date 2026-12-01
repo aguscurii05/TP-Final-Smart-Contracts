@@ -16,7 +16,7 @@ contract VaultFloatingVulnerableTest is Test {
         vm.deal(atacante, 10 ether+1000);
     }
 
-    function test_Atacante_VaciaLaVault_conFloatingPointError() public {
+    function test_Atacante_RobaLaVault_conFloatingPointError() public {
         //El atacante deposita 1000 wei y recibe 1 shares
         vm.prank(atacante);
         vault.deposit{value: 1000}();
@@ -41,7 +41,7 @@ contract VaultFloatingVulnerableTest is Test {
         assertLe(address(atacante).balance,10 ether+1000, "El atacante robo dinero");
     }
 
-    function testFuzz_Atacante_VaciaLaVault(uint256 donacionAtacante, uint256 depositoVictima) public {
+    function test_Fuzz_Atacante_RobaLaVault_conFloatingPointError(uint256 donacionAtacante, uint256 depositoVictima) public {
 
     //Acotamos los posibles valores que genera el fuzzTest
     depositoVictima = bound(depositoVictima, 1 ether, 100 ether);
