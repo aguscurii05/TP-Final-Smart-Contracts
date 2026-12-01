@@ -19,3 +19,6 @@ test_EC5_fuzz_fixed:
 test_EC5_slither_fixed:
 	cd ethereum;slither src/VaultFloatingVulnerableFixed.sol
 
+test_C6_vulnerable:
+	cd cardano;aiken check
+
