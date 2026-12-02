@@ -1,4 +1,4 @@
-# Anexo
+# Intrucciones para correr el TP
 
 ## Como correr la VM
 
