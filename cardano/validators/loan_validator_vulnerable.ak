@@ -5,7 +5,7 @@ use cardano/transaction.{Output, OutputReference, Transaction}
 use nft_seller.{check_payment}
 use test_helpers.{
   ReceiverDatum, Redeemer, loan_script_hash, nft_script_hash, setup_single_input,
-  setup_two_inputs,
+  setup_two_inputs, triple_int_fuzzer,
 }
 
 // Chequeos del validador de prestamos y nft
@@ -55,6 +55,8 @@ test loan_with_only_one_input() {
   let (datum_loan, _output_reference, tx, redeemer) = setup_single_input(
     False,
     loan_script_hash,
+    100,
+    100,
   )
 
   check_receiver_and_amount(datum_loan, redeemer, tx)
@@ -70,7 +72,7 @@ test double_satisfaction_with_two_loans() {
         tx,
         redeemer,
       )
-    = setup_two_inputs(False, loan_script_hash, loan_script_hash)
+    = setup_two_inputs(False, loan_script_hash, loan_script_hash, 100, 150, 150)
 
   //Acepta la tx para dos prestamos con un solo output (!)
   check_receiver_and_amount(datum_loan1, redeemer, tx) && check_receiver_and_amount(
@@ -90,7 +92,7 @@ test double_satisfaction_with_loan_and_nft_vulnerable() {
         tx,
         redeemer,
       )
-    = setup_two_inputs(False, loan_script_hash, nft_script_hash)
+    = setup_two_inputs(False, loan_script_hash, nft_script_hash, 100, 150, 150)
 
   //Acepta la tx para un prestamo y una venta de nft con un solo output (!)
   check_receiver_and_amount(datum_loan, redeemer, tx) && check_payment(
@@ -98,4 +100,64 @@ test double_satisfaction_with_loan_and_nft_vulnerable() {
     redeemer,
     tx,
   )
+}
+
+test fuzzer_with_two_loans(
+  (loan1, loan2, amount_borrowed) via triple_int_fuzzer(),
+) {
+  let (
+    datum_loan1,
+    datum_loan2,
+    _output_reference1,
+    _output_reference2,
+    tx,
+    redeemer,
+  ) =
+    setup_two_inputs(
+      False,
+      loan_script_hash,
+      loan_script_hash,
+      loan1,
+      loan2,
+      amount_borrowed,
+    )
+
+  let logra_robar =
+    check_receiver_and_amount(datum_loan1, redeemer, tx) && check_receiver_and_amount(
+      datum_loan2,
+      redeemer,
+      tx,
+    ) && amount_borrowed < loan1 + loan2
+
+  !logra_robar
+}
+
+test fuzzer_loan_and_nft(
+  (loan1, loan2, amount_borrowed) via triple_int_fuzzer(),
+) {
+  let (
+    datum_loan1,
+    datum_loan2,
+    _output_reference1,
+    _output_reference2,
+    tx,
+    redeemer,
+  ) =
+    setup_two_inputs(
+      False,
+      loan_script_hash,
+      nft_script_hash,
+      loan1,
+      loan2,
+      amount_borrowed,
+    )
+
+  let logra_robar =
+    check_receiver_and_amount(datum_loan1, redeemer, tx) && check_payment(
+      datum_loan2,
+      redeemer,
+      tx,
+    ) && amount_borrowed < loan1 + loan2
+
+  !logra_robar
 }

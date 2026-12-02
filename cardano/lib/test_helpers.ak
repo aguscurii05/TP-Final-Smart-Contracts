@@ -1,3 +1,4 @@
+use aiken/fuzz
 use cardano/address.{Address, Script, VerificationKey}
 use cardano/assets.{from_lovelace}
 use cardano/transaction.{
@@ -24,8 +25,8 @@ pub const loan_script_hash: ByteArray = #"aaaa"
 pub const nft_script_hash: ByteArray = #"bbbb"
 
 pub const deudor_hash: ByteArray = #"ddee"
-pub const acreedor_hash: ByteArray = #"aacc"
 
+pub const acreedor_hash: ByteArray = #"aacc"
 
 pub fn make_datum(amount: Int) -> ReceiverDatum {
   ReceiverDatum { receiver: deudor_hash, amount }
@@ -88,10 +89,9 @@ pub fn make_input_for_borrower(
       transaction_id: tx_hash,
       output_index: idx,
     },
-    output: make_output_for_tx(receiver_pkh, lovelaces,NoDatum),
+    output: make_output_for_tx(receiver_pkh, lovelaces, NoDatum),
   }
 }
-
 
 pub fn make_tx(inputs: List<Input>, outputs: List<Output>) -> Transaction {
   Transaction { ..placeholder, inputs, outputs }
@@ -106,11 +106,13 @@ pub fn make_tx(inputs: List<Input>, outputs: List<Output>) -> Transaction {
 pub fn setup_single_input(
   output_attached: Bool,
   hash: ByteArray,
+  loan: Int,
+  amount: Int,
 ) -> (ReceiverDatum, OutputReference, Transaction, Redeemer) {
-  let datum_loan = make_datum(100)
+  let datum_loan = make_datum(loan)
   let input_deudor = make_input(#"11", 0, hash, 0)
 
-  let input_acreedor = make_input_for_borrower(#"22",0,acreedor_hash,100)
+  let input_acreedor = make_input_for_borrower(#"22", 0, acreedor_hash, amount)
 
   let datum = if output_attached {
     InlineDatum(input_deudor.output_reference)
@@ -123,7 +125,7 @@ pub fn setup_single_input(
   (
     datum_loan,
     input_deudor.output_reference,
-    make_tx([input_deudor,input_acreedor], [out]),
+    make_tx([input_deudor, input_acreedor], [out]),
     Redeemer { output_index: 0 },
   )
 }
@@ -134,6 +136,9 @@ pub fn setup_two_inputs(
   output_attached: Bool,
   hash1: ByteArray,
   hash2: ByteArray,
+  loan1: Int,
+  loan2: Int,
+  amount: Int,
 ) -> (
   ReceiverDatum,
   ReceiverDatum,
@@ -142,13 +147,13 @@ pub fn setup_two_inputs(
   Transaction,
   Redeemer,
 ) {
-  let datum_1 = make_datum(100)
-  let datum_2 = make_datum(150)
+  let datum_1 = make_datum(loan1)
+  let datum_2 = make_datum(loan2)
 
   let input_deudor1 = make_input(#"11", 0, hash1, 0)
   let input_deudor2 = make_input(#"22", 1, hash2, 0)
 
-  let input_acreedor = make_input_for_borrower(#"33",0,acreedor_hash,250)
+  let input_acreedor = make_input_for_borrower(#"33", 0, acreedor_hash, amount)
 
   let datum = if output_attached {
     InlineDatum(input_deudor1.output_reference)
@@ -158,7 +163,7 @@ pub fn setup_two_inputs(
 
   let out_unico = make_output_for_tx(deudor_hash, 150, datum)
 
-  let tx = make_tx([input_deudor1, input_deudor2,input_acreedor], [out_unico])
+  let tx = make_tx([input_deudor1, input_deudor2, input_acreedor], [out_unico])
   let redeemer = Redeemer { output_index: 0 }
 
   (
@@ -168,5 +173,18 @@ pub fn setup_two_inputs(
     input_deudor2.output_reference,
     tx,
     redeemer,
+  )
+}
+
+// Genera (amount1, amount2) aleatorios
+pub fn triple_int_fuzzer() -> Fuzzer<(Int, Int, Int)> {
+  let gen = fuzz.int_between(1, 1000)
+
+  fuzz.map(
+    fuzz.both(gen, fuzz.both(gen, gen)),
+    fn(datos) {
+      let (a, (b, c)) = datos
+      (a, b, c)
+    },
   )
 }
